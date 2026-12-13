@@ -146,6 +146,16 @@ export class Visualisation {
     #panning = false;
 
     /**
+     * Folder pills container
+     */
+    #pillsContainer;
+
+    /**
+     * Key describing the currently rendered folder pills, used to avoid needless DOM updates
+     */
+    #pillsKey = "";
+
+    /**
      * Constructor for visualisation class
      * 
      * @return {ThreadVis.Visualisation} A new visualisation object
@@ -161,6 +171,7 @@ export class Visualisation {
         this.#box = this.#document.getElementById("ThreadVisBox");
         this.#stack = this.#document.getElementById("ThreadVisStack");
         this.#popups = this.#document.getElementById("ThreadVisPopUpTooltips");
+        this.#pillsContainer = this.#document.getElementById("ThreadVisFolderPills");
 
         // attach event listeners
         this.#document.addEventListener("mousemove", (event) => this.#onMouseMove(event), false);
@@ -185,6 +196,58 @@ export class Visualisation {
         while (this.#popups.firstChild) {
             this.#popups.removeChild(this.#popups.firstChild);
         }
+
+        // clear folder pills
+        this.#clearFolderPills();
+    }
+
+    /**
+     * Clear folder pills from the always-visible area
+     */
+    #clearFolderPills() {
+        this.#pillsKey = "";
+        this.#pillsContainer?.replaceChildren();
+    }
+
+    /**
+     * Render folder pills in the always-visible area above the visualisation.
+     * The DOM is only touched if the folders or the selected folder changed (e.g. not on zoom or redraw).
+     *
+     * @param {Array<Object>} folders - All distinct folders of the thread ({ uri, name, account })
+     * @param {String} currentFolderUri - The folder URI of the currently selected message
+     */
+    #renderFolderPills(folders, currentFolderUri) {
+        if (!this.#pillsContainer) {
+            return;
+        }
+        const key = folders.map((folder) => folder.uri).join("\n") + "\n#" + (currentFolderUri ?? "");
+        if (key === this.#pillsKey) {
+            return;
+        }
+        this.#clearFolderPills();
+        this.#pillsKey = key;
+        if (folders.length === 0) {
+            return;
+        }
+
+        // only prefix the account name if the same folder name exists in more than one account
+        const nameCount = new Map();
+        folders.forEach((folder) => nameCount.set(folder.name, (nameCount.get(folder.name) ?? 0) + 1));
+
+        const fragment = this.#document.createDocumentFragment();
+        for (const folder of folders) {
+            const pill = this.#document.createElementNS("http://www.w3.org/1999/xhtml", "span");
+            pill.classList.add("folder-pill");
+            pill.textContent = nameCount.get(folder.name) > 1 && folder.account
+                ? `${folder.account}: ${folder.name}`
+                : folder.name;
+            pill.title = folder.account ? `${folder.account} \u2013 ${folder.name}` : folder.name;
+            if (folder.uri === currentFolderUri) {
+                pill.classList.add("current");
+            }
+            fragment.appendChild(pill);
+        }
+        this.#pillsContainer.appendChild(fragment);
     }
 
     /**
@@ -832,7 +895,7 @@ export class Visualisation {
         // check if visualisation parameters changed
         // if not, reset zoom level
         let keepExisting = false;
-        if (thread.root.id === this.#currentThread?.root.id && !this.#changed) {
+        if (thread.equals(this.#currentThread) && !this.#changed) {
             keepExisting = true;
         }
 
@@ -856,6 +919,10 @@ export class Visualisation {
 
         // remember current thread to redraw after zoom
         this.#currentThread = thread;
+
+        // render folder pills in the always-visible area above the visualisation.
+        // this has to happen before measuring the available size, as the pills take up vertical space
+        this.#renderFolderPills(thread.folders, thread.selected?.message?.folderInfo.uri);
 
         // calculate positions of containers
         const availableSize = this.#boxSize;
