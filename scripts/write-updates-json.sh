@@ -3,7 +3,7 @@
 # Usage: scripts/write-updates-json.sh <version> [repository]
 set -euo pipefail
 version="$1"
-repo="${2:-hndrk-fegko/ThreadVis}"
+repo="${2:-HndrkDrs/ThreadVis}"
 id='{A23E4120-431F-4753-AE53-5D028C42CFDC}'
 min=$(sed -n 's/.*"strict_min_version": *"\([^"]*\)".*/\1/p' src/manifest.json | head -1)
 cat > updates.json <<JSON

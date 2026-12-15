@@ -13,7 +13,7 @@ Fork versions append a fourth number to the upstream version (e.g. `3.6.24.1` is
 
 ### Installation and automatic updates (Thunderbird / Betterbird)
 
-1. Download the latest `threadvis-*.xpi` from [Releases](https://github.com/hndrk-fegko/ThreadVis/releases/latest).
+1. Download the latest `threadvis-*.xpi` from [Releases](https://github.com/HndrkDrs/ThreadVis/releases/latest).
 2. In Thunderbird/Betterbird open *Add-ons and Themes*, click the gear icon and choose *Install Add-on From File…*.
 
 The add-on's manifest points to [`updates.json`](updates.json) in this repository (`update_url`). Thunderbird/Betterbird checks it regularly (or via *Check for Updates* in the add-on manager) and installs new versions automatically.
