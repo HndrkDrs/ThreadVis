@@ -325,6 +325,7 @@ export class Visualisation {
         for (const [id, vis] of Object.entries(this.#arcVisualisations ?? {})) {
             vis.setRelated(related.has(id));
         }
+        this.#timeline?.setRelated(related);
         this.#stack.classList.add("tv-hovering");
     }
 
@@ -1270,10 +1271,11 @@ export class Visualisation {
 
         if (prefTimeline) {
             if (!keepExisting) {
-                this.#timeline = new Timeline(this.#document, this.#stack, positionedThread, this.#resize, thisTopHeight);
+                this.#timeline = new Timeline(this.#document, this.#stack, positionedThread, this.#resize, thisTopHeight,
+                    lanes ? laneTop : null);
                 this.#timeline.draw();
             } else if (this.#timeline) {
-                this.#timeline.redraw(positionedThread, this.#resize, thisTopHeight);
+                this.#timeline.redraw(positionedThread, this.#resize, thisTopHeight, lanes ? laneTop : null);
             }
         } else {
             this.#timeline = undefined;

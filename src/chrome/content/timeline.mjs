@@ -59,6 +59,12 @@ export class Timeline {
     #top;
 
     /**
+     * function returning the top position of the lane of a container (view "branches below each other"),
+     * null if all messages are on one line
+     */
+    #laneTop;
+
+    /**
      * cache timing info for containers
      */
     #times = {};
@@ -71,21 +77,28 @@ export class Timeline {
      * @param {ThreadVis.Thread} thread - The current thread
      * @param {Number} resize - The resize parameter [0..1]
      * @param {Number} top - The top position of the timeline
+     * @param {Function} laneTop - Container -> top position of its lane, null if all messages are on one line
      * @return A new timeline object
      */
-    constructor(document, stack, thread, resize, top) {
+    constructor(document, stack, thread, resize, top, laneTop = null) {
         Object.seal(this);
         this.#document = document;
         this.#stack = stack;
         this.#thread = thread;
         this.#resize = resize;
         this.#top = top;
+        this.#laneTop = laneTop;
     }
 
     /**
      * Draw the timeline
      */
     draw() {
+        if (this.#laneTop) {
+            this.#drawLanes();
+            return;
+        }
+
         // start with second container
         const containers = this.#thread.containers;
         for (let i = 1; i < containers.length; i++) {
@@ -104,7 +117,76 @@ export class Timeline {
             const formatted = formatTimeDifference(timeDifference);
 
             // draw the labels and tooltips
-            this.#drawTime(first.id, first.x, second.x, formatted.string, formatted.toolTip);
+            this.#drawTime(first.id, first.x, second.x, this.#top, formatted.string, formatted.toolTip);
+        }
+    }
+
+    /**
+     * Draw the time differences per branch (view "branches below each other").
+     * Every message shows the time since the message it replies to, on its own lane. Within a lane this is the
+     * previous message, for the first message of a lane it is the message the branch starts from.
+     */
+    #drawLanes() {
+        const containers = this.#thread.containers;
+
+        // vertical connectors from a message down to a branch on a lower lane, they may cross other lanes
+        const connectors = containers
+            .filter((container) => container.parent)
+            .map((container) => ({
+                x: container.parent.x,
+                from: this.#laneTop(container.parent),
+                to: this.#laneTop(container)
+            }));
+
+        for (const container of containers) {
+            const parent = container.parent;
+            // don't calculate time if one of them does not have a message
+            if (!parent?.message || !container.message) {
+                continue;
+            }
+
+            // a reply can be dated before its parent if a clock is wrong, there is no useful time to show
+            const timeDifference = container.date.getTime() - parent.date.getTime();
+            if (timeDifference < 0) {
+                continue;
+            }
+
+            // use the widest part that is not crossed by a connector, so that no line runs through the label
+            const top = this.#laneTop(container);
+            const edges = [
+                parent.x,
+                ...connectors
+                    .filter(({ x, from, to }) => x > parent.x && x < container.x && from < top && to > top)
+                    .map(({ x }) => x),
+                container.x
+            ].sort((a, b) => a - b);
+            let left = edges[0];
+            let right = edges[1];
+            for (let i = 2; i < edges.length; i++) {
+                if (edges[i] - edges[i - 1] > right - left) {
+                    left = edges[i - 1];
+                    right = edges[i];
+                }
+            }
+
+            const formatted = formatTimeDifference(timeDifference);
+            this.#drawTime(container.id, left, right, top, formatted.string, formatted.toolTip,
+                this.#laneTop(parent) !== top);
+        }
+    }
+
+    /**
+     * Mark the labels that belong to the hovered reply path.
+     * Only possible per branch, otherwise a label is not related to a single reply.
+     *
+     * @param {Set<String>} related - Ids of all related containers
+     */
+    setRelated(related) {
+        if (!this.#laneTop) {
+            return;
+        }
+        for (const [id, { wrapperElem }] of Object.entries(this.#times)) {
+            wrapperElem.classList.toggle("tv-related", related.has(id));
         }
     }
 
@@ -114,10 +196,12 @@ export class Timeline {
      * @param {ThreadVis.Container.Id} containerId - The container to draw
      * @param {Number} left - The left position
      * @param {Number} right - The right position
+     * @param {Number} top - The top position of the messages the label belongs to
      * @param {String} string - The string to display
      * @param {String} toolTip - The tooltip to add
+     * @param {Boolean} branchStart - True if the label belongs to the first message of a lane
      */
-    #drawTime(containerId, left, right, string, toolTip) {
+    #drawTime(containerId, left, right, top, string, toolTip, branchStart = false) {
         const dotSize = Preferences.get(Preferences.VIS_DOTSIZE);
         const minArcHeight = Preferences.get(Preferences.VIS_ARC_MINHEIGHT);
         const fontSize = Preferences.get(Preferences.TIMELINE_FONTSIZE);
@@ -145,7 +229,16 @@ export class Timeline {
 
         // calculate position
         const posLeft = (left + dotSize / 2) * this.#resize;
-        const posTop = (this.#top - dotSize / 2 - fontSize) * this.#resize - 1;
+        let posTop = (top - dotSize / 2 - fontSize) * this.#resize - 1;
+        let availableHeight = minArcHeight * this.#resize;
+        if (this.#laneTop) {
+            // nothing is drawn below the label on its own lane, so it may also use the height of the dots
+            availableHeight += dotSize * this.#resize;
+            if (branchStart) {
+                // the connector runs at the height of the messages, always stay above it
+                posTop = Math.min(posTop, top * this.#resize - fontSize * 1.2 - 1);
+            }
+        }
         const posWidth = ((right - left - dotSize) * this.#resize);
 
         // set style
@@ -160,7 +253,7 @@ export class Timeline {
         // force-show wrapper elem to calculate size
         wrapperElem.style.display = "flex";
 
-        if ((elem.clientWidth > wrapperElem.clientWidth) || (fontSize > minArcHeight * this.#resize)) {
+        if ((elem.clientWidth > wrapperElem.clientWidth) || (fontSize > availableHeight)) {
             wrapperElem.style.display = "none";
         } else {
             // not hidden, enough space. assign correct width to center text
@@ -174,11 +267,13 @@ export class Timeline {
      * @param {ThreadVis.Thread} thread - The current thread
      * @param {Number} resize - The resize parameter
      * @param {Number} top - The top position
+     * @param {Function} laneTop - Container -> top position of its lane, null if all messages are on one line
      */
-    redraw(thread, resize, top) {
+    redraw(thread, resize, top, laneTop = null) {
         this.#thread = thread;
         this.#resize = resize;
         this.#top = top;
+        this.#laneTop = laneTop;
         this.draw();
     }
 }
