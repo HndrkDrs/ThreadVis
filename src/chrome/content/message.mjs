@@ -28,6 +28,7 @@
  * Wrap email message
  **********************************************************************************************************************/
 
+import { getAccountColour } from "./utils/accountcolours.mjs";
 import { Preferences } from "./utils/preferences.mjs";
 import { References } from "./utils/references.mjs";
 import { SentMailIdentities }  from "./utils/sentmailidentities.mjs";
@@ -229,6 +230,15 @@ export class Message {
         issent ||= SentMailIdentities[this.#glodaMessage.from.value]
                 && Preferences.get(Preferences.SENTMAIL_IDENTITY);
         return issent;
+    }
+
+    /**
+     * Get the colour of the account this (sent) message belongs to
+     *
+     * @return {String} - The colour, or null if the account has no colour
+     */
+    get accountColour() {
+        return getAccountColour(this.fromEmail, this.#glodaMessage.folderMessage?.folder);
     }
 
     /**

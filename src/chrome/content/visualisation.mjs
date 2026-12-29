@@ -36,6 +36,7 @@ import { Strings } from "./utils/strings.mjs";
 import { Timeline } from "./timeline.mjs";
 import { extractEmailAddress } from "./utils/emailparser.mjs";
 import { formatTimeDifference } from "./utils/date.mjs";
+import { getLanes } from "./utils/lanes.mjs";
 
 export class Visualisation {
 
@@ -325,6 +326,7 @@ export class Visualisation {
         for (const [id, vis] of Object.entries(this.#arcVisualisations ?? {})) {
             vis.setRelated(related.has(id));
         }
+        this.#timeline?.setRelated(related);
         this.#stack.classList.add("tv-hovering");
     }
 
@@ -374,34 +376,6 @@ export class Visualisation {
             }
         }
         return colours;
-    }
-
-    /**
-     * Assign a lane (row) to every container for the view "branches below each other".
-     * The first reply to a message continues on the lane of the message, every further reply starts a new lane.
-     *
-     * @param {Array<PositionedContainer>} containers - All positioned containers of the thread
-     * @return {Map<String, Number>} - Container id -> lane index (0 = top)
-     */
-    static #getLanes(containers) {
-        const lanes = new Map();
-        const continued = new Set();
-        let next = 1;
-        const sorted = [...containers].sort((a, b) => a.x - b.x);
-        for (const container of sorted) {
-            const parent = container.container.parent;
-            if (!parent || !lanes.has(parent.id)) {
-                lanes.set(container.id, lanes.size === 0 ? 0 : (parent ? next++ : 0));
-                continue;
-            }
-            if (!continued.has(parent.id)) {
-                continued.add(parent.id);
-                lanes.set(container.id, lanes.get(parent.id));
-            } else {
-                lanes.set(container.id, next++);
-            }
-        }
-        return lanes;
     }
 
     /**
@@ -784,14 +758,15 @@ export class Visualisation {
     /**
      * Get a new colour for the dot/arc. Choose the next available colour
      * 
-     * @param {Boolean} sent - True if the message was sent
+     * @param {PositionedContainer} container - The container of the message
      * @return {Object} - The next available colour
      */
-    #getNewColour(sent) {
+    #getNewColour(container) {
         // display sent emails always in the same colour
         let hex = "";
-        if (sent) {
-            hex = Preferences.get(Preferences.VIS_COLOURS_SENT);
+        if (container.isSent) {
+            hex = (Preferences.get(Preferences.VIS_COLOURS_SENT_ACCOUNT) && container.message.accountColour)
+                || Preferences.get(Preferences.VIS_COLOURS_SENT);
         } else {
             const receivedColours = Preferences.get(Preferences.VIS_COLOURS_RECEIVED).split(",");
             this.#lastColour = (this.#lastColour + 1) % receivedColours.length;
@@ -1126,6 +1101,8 @@ export class Visualisation {
             this.clearStack();
 
             this.#lastColour = -1;
+            // the thread object is reused after a preference change, so forget the colours assigned before
+            Object.values(thread.authors).forEach((author) => delete author.colour);
             this.#containerVisualisations = {};
             this.#arcVisualisations = {};
 
@@ -1150,9 +1127,9 @@ export class Visualisation {
         const height = availableSize.height * this.#zoom;
         const positionedThread = thread.getPositioned(width);
 
-        // view "branches below each other": every branch gets its own lane
+        // view "branches below each other": branches are placed on lanes below the message they start from
         const lanesEnabled = Preferences.get(Preferences.VIS_LANES);
-        const lanes = lanesEnabled ? Visualisation.#getLanes(positionedThread.containers) : null;
+        const lanes = lanesEnabled ? getLanes(positionedThread.containers) : null;
         const laneCount = lanes ? Math.max(...lanes.values(), 0) + 1 : 1;
         // in lane mode, arcs within a lane only connect consecutive messages, so one arc level is enough
         const laneArcSpace = prefDotSize / 2 + prefArcMinHeight + prefArcDifference;
@@ -1192,7 +1169,7 @@ export class Visualisation {
                     if (container.author.colour) {
                         colour = container.author.colour;
                     } else {
-                        colour = this.#getNewColour(container.isSent);
+                        colour = this.#getNewColour(container);
                         container.author.colour = colour;
                     }
                     if (container.selected || container.inThread) {
@@ -1270,10 +1247,11 @@ export class Visualisation {
 
         if (prefTimeline) {
             if (!keepExisting) {
-                this.#timeline = new Timeline(this.#document, this.#stack, positionedThread, this.#resize, thisTopHeight);
+                this.#timeline = new Timeline(this.#document, this.#stack, positionedThread, this.#resize, thisTopHeight,
+                    lanes ? laneTop : null);
                 this.#timeline.draw();
             } else if (this.#timeline) {
-                this.#timeline.redraw(positionedThread, this.#resize, thisTopHeight);
+                this.#timeline.redraw(positionedThread, this.#resize, thisTopHeight, lanes ? laneTop : null);
             }
         } else {
             this.#timeline = undefined;
@@ -1424,7 +1402,7 @@ export class Visualisation {
                     if (container.author.colour) {
                         colour = container.author.colour;
                     } else {
-                        colour = this.#getNewColour(container.isSent);
+                        colour = this.#getNewColour(container);
                         container.author.colour = colour;
                     }
                     if (container.selected || container.inThread) {

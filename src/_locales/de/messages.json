@@ -101,7 +101,7 @@
         "message": "Zweige untereinander anzeigen"
     },
     "options.visualisation.lanes.description": {
-        "message": "Jeder Zweig eines Threads bekommt eine eigene Zeile. Übersichtlich bei parallelen Verläufen, braucht bei langen Threads aber viel Höhe. Auch über das Rechtsklickmenü der Visualisierung umschaltbar."
+        "message": "Die Zweige eines Threads liegen in Zeilen untereinander, jeder mit eigenen Zeitabständen. Zweige, die sich zeitlich nicht überschneiden, teilen sich eine Zeile. Übersichtlich bei parallelen Verläufen, braucht bei langen Threads aber viel Höhe. Auch über das Rechtsklickmenü der Visualisierung umschaltbar."
     },
     "options.visualisation.zoom.caption": {
         "message": "Standard-Größe"
@@ -225,6 +225,12 @@
     },
     "options.visualisation.colour.sent": {
         "message": "Farbe für gesendete E-Mails"
+    },
+    "options.visualisation.colour.sentaccount.caption": {
+        "message": "Stattdessen die Kontofarbe verwenden"
+    },
+    "options.visualisation.colour.sentaccount.description": {
+        "message": "Übernimmt die Farbe, die in den Konten-Einstellungen für das Absenderkonto festgelegt ist. Konten ohne eigene Farbe behalten die Farbe oben."
     },
     "options.visualisation.colour.received": {
         "message": "Farben (durch Beistrich getrennt) für empfangene E-Mails"

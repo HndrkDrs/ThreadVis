@@ -68,6 +68,7 @@ const init = async () => {
         { key: PreferenceKeys.VIS_OPACITY, type: "string"},
         { key: PreferenceKeys.VIS_COLOUR, type: "string"},
         { key: PreferenceKeys.VIS_COLOURS_SENT, type: "string"},
+        { key: PreferenceKeys.VIS_COLOURS_SENT_ACCOUNT, type: "bool"},
         { key: PreferenceKeys.VIS_COLOURS_RECEIVED, type: "string"},
         { key: PreferenceKeys.VIS_COLOURS_CURRENT, type: "string"},
         { key: PreferenceKeys.SENTMAIL_FOLDERFLAG, type: "bool"},

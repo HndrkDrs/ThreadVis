@@ -31,6 +31,7 @@
 const { MailUtils } = ChromeUtils.importESModule("resource:///modules/MailUtils.sys.mjs");
 const { MailServices } = ChromeUtils.importESModule("resource:///modules/MailServices.sys.mjs");
 
+import { ACCOUNT_COLOUR_TOPIC } from "./utils/accountcolours.mjs";
 import { Preferences } from "./utils/preferences.mjs";
 import { Session } from "./utils/session.mjs";
 import { Strings } from "./utils/strings.mjs";
@@ -108,6 +109,16 @@ export class ThreadVis {
     #sessionListener;
 
     /**
+     * Observer for changed account colours
+     */
+    #accountColourObserver;
+
+    /**
+     * Timeout for handling changed account colours
+     */
+    #accountColourTimeout;
+
+    /**
      * Last size the visualisation box had, used to ignore resize notifications without real change
      */
     #lastBoxSize = { width: 0, height: 0 };
@@ -183,6 +194,8 @@ export class ThreadVis {
                 (value) => this.#preferenceChanged());
             Preferences.callback(Preferences.VIS_COLOURS_SENT,
                 (value) => this.#preferenceChanged());
+            Preferences.callback(Preferences.VIS_COLOURS_SENT_ACCOUNT,
+                (value) => this.#preferenceChanged());
             Preferences.callback(Preferences.VIS_COLOURS_CURRENT,
                 (value) => this.#preferenceChanged());
             Preferences.callback(Preferences.VIS_HIGHLIGHT,
@@ -213,6 +226,17 @@ export class ThreadVis {
                 (value) => this.#applyHeight());
 
             this.#observeResize();
+
+            // Betterbird updates its own copy of the colour only after the notification, so read it a bit later
+            this.#accountColourObserver = () => {
+                this.#window.clearTimeout(this.#accountColourTimeout);
+                this.#accountColourTimeout = this.#window.setTimeout(() => {
+                    if (Preferences.get(Preferences.VIS_COLOURS_SENT_ACCOUNT)) {
+                        this.#preferenceChanged();
+                    }
+                }, 0);
+            };
+            Services.obs.addObserver(this.#accountColourObserver, ACCOUNT_COLOUR_TOPIC);
 
             // global switch (status bar menu): hide/show in all windows until restart
             this.#sessionListener = (hidden) => {
@@ -1133,6 +1157,10 @@ export class ThreadVis {
         if (this.#sessionListener) {
             Session.removeListener(this.#sessionListener);
         }
+        if (this.#accountColourObserver) {
+            Services.obs.removeObserver(this.#accountColourObserver, ACCOUNT_COLOUR_TOPIC);
+        }
+        this.#window.clearTimeout(this.#accountColourTimeout);
         this.#window.clearTimeout(this.#resizeTimeout);
         this.#window.clearTimeout(this.#positionTimeout);
     }

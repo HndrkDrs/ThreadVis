@@ -101,7 +101,7 @@
         "message": "Show branches below each other"
     },
     "options.visualisation.lanes.description": {
-        "message": "Every branch of a thread gets its own row. Clear for parallel branches, but needs a lot of height for long threads. Can also be toggled from the visualisation's context menu."
+        "message": "The branches of a thread are shown in rows below each other, each with its own time differences. Branches that do not overlap in time share a row. Clear for parallel branches, but needs a lot of height for long threads. Can also be toggled from the visualisation's context menu."
     },
     "options.visualisation.zoom.caption": {
         "message": "Default Size"
@@ -231,6 +231,12 @@
     },
     "options.visualisation.colour.sent": {
         "message": "Colour for sent emails"
+    },
+    "options.visualisation.colour.sentaccount.caption": {
+        "message": "Use the account colour instead"
+    },
+    "options.visualisation.colour.sentaccount.description": {
+        "message": "Uses the colour set for the sending account in the account settings. Accounts without a colour keep the colour above."
     },
     "options.visualisation.colour.received": {
         "message": "Colours (comma-separated) for received emails"
