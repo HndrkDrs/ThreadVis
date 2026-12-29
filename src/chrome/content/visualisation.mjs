@@ -36,6 +36,7 @@ import { Strings } from "./utils/strings.mjs";
 import { Timeline } from "./timeline.mjs";
 import { extractEmailAddress } from "./utils/emailparser.mjs";
 import { formatTimeDifference } from "./utils/date.mjs";
+import { getLanes } from "./utils/lanes.mjs";
 
 export class Visualisation {
 
@@ -375,34 +376,6 @@ export class Visualisation {
             }
         }
         return colours;
-    }
-
-    /**
-     * Assign a lane (row) to every container for the view "branches below each other".
-     * The first reply to a message continues on the lane of the message, every further reply starts a new lane.
-     *
-     * @param {Array<PositionedContainer>} containers - All positioned containers of the thread
-     * @return {Map<String, Number>} - Container id -> lane index (0 = top)
-     */
-    static #getLanes(containers) {
-        const lanes = new Map();
-        const continued = new Set();
-        let next = 1;
-        const sorted = [...containers].sort((a, b) => a.x - b.x);
-        for (const container of sorted) {
-            const parent = container.container.parent;
-            if (!parent || !lanes.has(parent.id)) {
-                lanes.set(container.id, lanes.size === 0 ? 0 : (parent ? next++ : 0));
-                continue;
-            }
-            if (!continued.has(parent.id)) {
-                continued.add(parent.id);
-                lanes.set(container.id, lanes.get(parent.id));
-            } else {
-                lanes.set(container.id, next++);
-            }
-        }
-        return lanes;
     }
 
     /**
@@ -1151,9 +1124,9 @@ export class Visualisation {
         const height = availableSize.height * this.#zoom;
         const positionedThread = thread.getPositioned(width);
 
-        // view "branches below each other": every branch gets its own lane
+        // view "branches below each other": branches are placed on lanes below the message they start from
         const lanesEnabled = Preferences.get(Preferences.VIS_LANES);
-        const lanes = lanesEnabled ? Visualisation.#getLanes(positionedThread.containers) : null;
+        const lanes = lanesEnabled ? getLanes(positionedThread.containers) : null;
         const laneCount = lanes ? Math.max(...lanes.values(), 0) + 1 : 1;
         // in lane mode, arcs within a lane only connect consecutive messages, so one arc level is enough
         const laneArcSpace = prefDotSize / 2 + prefArcMinHeight + prefArcDifference;

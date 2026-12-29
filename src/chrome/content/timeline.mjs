@@ -127,18 +127,7 @@ export class Timeline {
      * previous message, for the first message of a lane it is the message the branch starts from.
      */
     #drawLanes() {
-        const containers = this.#thread.containers;
-
-        // vertical connectors from a message down to a branch on a lower lane, they may cross other lanes
-        const connectors = containers
-            .filter((container) => container.parent)
-            .map((container) => ({
-                x: container.parent.x,
-                from: this.#laneTop(container.parent),
-                to: this.#laneTop(container)
-            }));
-
-        for (const container of containers) {
+        for (const container of this.#thread.containers) {
             const parent = container.parent;
             // don't calculate time if one of them does not have a message
             if (!parent?.message || !container.message) {
@@ -151,26 +140,9 @@ export class Timeline {
                 continue;
             }
 
-            // use the widest part that is not crossed by a connector, so that no line runs through the label
             const top = this.#laneTop(container);
-            const edges = [
-                parent.x,
-                ...connectors
-                    .filter(({ x, from, to }) => x > parent.x && x < container.x && from < top && to > top)
-                    .map(({ x }) => x),
-                container.x
-            ].sort((a, b) => a - b);
-            let left = edges[0];
-            let right = edges[1];
-            for (let i = 2; i < edges.length; i++) {
-                if (edges[i] - edges[i - 1] > right - left) {
-                    left = edges[i - 1];
-                    right = edges[i];
-                }
-            }
-
             const formatted = formatTimeDifference(timeDifference);
-            this.#drawTime(container.id, left, right, top, formatted.string, formatted.toolTip,
+            this.#drawTime(container.id, parent.x, container.x, top, formatted.string, formatted.toolTip,
                 this.#laneTop(parent) !== top);
         }
     }
