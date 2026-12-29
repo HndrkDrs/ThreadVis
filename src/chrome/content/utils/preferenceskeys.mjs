@@ -130,6 +130,10 @@ export const PreferenceKeys = {
     VIS_COLOURS_SENT:
         PreferenceBranch + "visualisation.colours.sent",
 
+    // use the colour of the account for sent messages (if the account has one)
+    VIS_COLOURS_SENT_ACCOUNT:
+        PreferenceBranch + "visualisation.colours.sentaccount",
+
     // colour for marking current message
     VIS_COLOURS_CURRENT:
         PreferenceBranch + "visualisation.colours.current",

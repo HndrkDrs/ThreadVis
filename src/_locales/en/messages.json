@@ -232,6 +232,12 @@
     "options.visualisation.colour.sent": {
         "message": "Colour for sent emails"
     },
+    "options.visualisation.colour.sentaccount.caption": {
+        "message": "Use the account colour instead"
+    },
+    "options.visualisation.colour.sentaccount.description": {
+        "message": "Uses the colour set for the sending account in the account settings. Accounts without a colour keep the colour above."
+    },
     "options.visualisation.colour.received": {
         "message": "Colours (comma-separated) for received emails"
     },

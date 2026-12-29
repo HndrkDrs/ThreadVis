@@ -152,6 +152,7 @@ class PreferencesClass {
         this.#load(PreferenceKeys.VIS_COLOURS_RECEIVED, PREF_STRING,
             "#7FFF00,#00FFFF,#7F00FF,#997200,#009926,#002699,#990072,#990000,#4C9900,#009999,#4C0099,#FFBF00,#00FF3F,#003FFF,#FF00BF");
         this.#load(PreferenceKeys.VIS_COLOURS_SENT, PREF_STRING, "#ff0000");
+        this.#load(PreferenceKeys.VIS_COLOURS_SENT_ACCOUNT, PREF_BOOL, false);
         this.#load(PreferenceKeys.VIS_COLOURS_CURRENT, PREF_STRING, "SelectedItem");
         this.#load(PreferenceKeys.VIS_HIDE_ON_SINGLE, PREF_BOOL, false);
         this.#load(PreferenceKeys.VIS_POSITION, PREF_STRING, "auto");

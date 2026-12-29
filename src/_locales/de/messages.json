@@ -226,6 +226,12 @@
     "options.visualisation.colour.sent": {
         "message": "Farbe für gesendete E-Mails"
     },
+    "options.visualisation.colour.sentaccount.caption": {
+        "message": "Stattdessen die Kontofarbe verwenden"
+    },
+    "options.visualisation.colour.sentaccount.description": {
+        "message": "Übernimmt die Farbe, die in den Konten-Einstellungen für das Absenderkonto festgelegt ist. Konten ohne eigene Farbe behalten die Farbe oben."
+    },
     "options.visualisation.colour.received": {
         "message": "Farben (durch Beistrich getrennt) für empfangene E-Mails"
     },

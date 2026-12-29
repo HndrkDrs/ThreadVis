@@ -758,14 +758,15 @@ export class Visualisation {
     /**
      * Get a new colour for the dot/arc. Choose the next available colour
      * 
-     * @param {Boolean} sent - True if the message was sent
+     * @param {PositionedContainer} container - The container of the message
      * @return {Object} - The next available colour
      */
-    #getNewColour(sent) {
+    #getNewColour(container) {
         // display sent emails always in the same colour
         let hex = "";
-        if (sent) {
-            hex = Preferences.get(Preferences.VIS_COLOURS_SENT);
+        if (container.isSent) {
+            hex = (Preferences.get(Preferences.VIS_COLOURS_SENT_ACCOUNT) && container.message.accountColour)
+                || Preferences.get(Preferences.VIS_COLOURS_SENT);
         } else {
             const receivedColours = Preferences.get(Preferences.VIS_COLOURS_RECEIVED).split(",");
             this.#lastColour = (this.#lastColour + 1) % receivedColours.length;
@@ -1100,6 +1101,8 @@ export class Visualisation {
             this.clearStack();
 
             this.#lastColour = -1;
+            // the thread object is reused after a preference change, so forget the colours assigned before
+            Object.values(thread.authors).forEach((author) => delete author.colour);
             this.#containerVisualisations = {};
             this.#arcVisualisations = {};
 
@@ -1166,7 +1169,7 @@ export class Visualisation {
                     if (container.author.colour) {
                         colour = container.author.colour;
                     } else {
-                        colour = this.#getNewColour(container.isSent);
+                        colour = this.#getNewColour(container);
                         container.author.colour = colour;
                     }
                     if (container.selected || container.inThread) {
@@ -1399,7 +1402,7 @@ export class Visualisation {
                     if (container.author.colour) {
                         colour = container.author.colour;
                     } else {
-                        colour = this.#getNewColour(container.isSent);
+                        colour = this.#getNewColour(container);
                         container.author.colour = colour;
                     }
                     if (container.selected || container.inThread) {

@@ -45,6 +45,7 @@ chrome/content/threadvispopup.xhtml
 chrome/content/timeline.mjs
 chrome/content/visualisation.mjs
 
+chrome/content/utils/accountcolours.mjs
 chrome/content/utils/date.mjs
 chrome/content/utils/emailparser.mjs
 chrome/content/utils/lanes.mjs
